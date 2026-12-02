@@ -46,6 +46,7 @@ function createPopupContent(p) {
 export default function PotholeMap({ potholes = [] }) {
 
     const [searchParams] = useSearchParams();
+    const reportId = searchParams.get('report');
 
     const lat = parseFloat(searchParams.get('lat'));
     const lng = parseFloat(searchParams.get('lng'));
@@ -80,17 +81,40 @@ export default function PotholeMap({ potholes = [] }) {
 
         group.clearLayers();
 
+        const locations = new Map();
         potholes.forEach((p) => {
             if (!Number.isFinite(p.latitude) || !Number.isFinite(p.longitude)) return;
+            const key = JSON.stringify([p.latitude, p.longitude]);
+            if (!locations.has(key)) locations.set(key, []);
+            locations.get(key).push(p);
+        });
 
-            L.marker([p.latitude, p.longitude], {
+        locations.forEach((reports) => {
+            const requested = reports.findIndex(report => report._id === reportId);
+            let index = requested >= 0 ? requested : reports.length - 1;
+            const p = reports[index];
+            const marker = L.marker([p.latitude, p.longitude], {
                 icon: potholeIcon,
                 title: 'Pothole',
             })
-                .bindPopup(createPopupContent(p), { maxWidth: 400 })
                 .addTo(group);
+            function content() {
+                const el = createPopupContent(reports[index]);
+                if (reports.length > 1) {
+                    const next = document.createElement('button');
+                    next.textContent = `Photo ${index + 1} of ${reports.length} · Next`;
+                    next.onclick = () => {
+                        index = (index + 1) % reports.length;
+                        marker.setPopupContent(content());
+                    };
+                    el.appendChild(next);
+                }
+                return el;
+            }
+            marker.bindPopup(content(), { maxWidth: 400 });
+            if (requested >= 0) marker.openPopup();
         });
-    }, [potholes]);
+    }, [potholes, reportId]);
 
     return <div ref={containerRef} style={{ height: '100vh', width: '100%' }} />;
 }

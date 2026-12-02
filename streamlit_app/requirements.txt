@@ -1,10 +1,6 @@
 streamlit>=1.40
-ultralytics>=8.3
+ultralytics-opencv-headless>=8.4
 Pillow>=10.0
 requests>=2.31
-streamlit-webrtc>=0.47
-av>=12.0
-opencv-python-headless>=4.9
-streamlit-autorefresh>=1.0.1
 PyYAML>=6.0
 streamlit-geolocation>=0.0.10

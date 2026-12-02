@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;font:16px system-ui;color:#102a43}button{background:#1769e0;border:0;border-radius:9px;color:white;padding:12px 20px;cursor:pointer}
+video{display:block;width:100%;max-height:380px;object-fit:contain;background:#102a43;border-radius:12px;margin:8px 0}video[hidden]{display:none}p{margin:6px 0}
+</style>
+<button id="toggle">Start camera</button><video playsinline muted autoplay hidden></video><p role="status"></p>
+<script>
+const video=document.querySelector("video"), button=document.querySelector("button"), status=document.querySelector("p");
+const canvas=document.createElement("canvas");
+let stream=null, pending=null, timer=null;
+const origin=document.referrer ? new URL(document.referrer).origin : "*";
+function send(type, fields={}){parent.postMessage({isStreamlitMessage:true,type:"streamlit:"+type,...fields},origin)}
+function resize(){send("setFrameHeight",{height:document.body.scrollHeight+4})}
+function capture(){
+  if(!stream || pending)return;
+  if(!video.videoWidth){timer=setTimeout(capture,200);return}
+  const scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight));
+  canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+  canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
+  pending=crypto.randomUUID();
+  send("setComponentValue",{dataType:"json",value:{id:pending,jpeg:canvas.toDataURL("image/jpeg",0.82).split(",")[1]}});
+}
+function stop(){
+  clearTimeout(timer);if(stream)stream.getTracks().forEach(track=>track.stop());
+  stream=null;pending=null;video.srcObject=null;video.hidden=true;button.textContent="Start camera";
+  status.textContent="Camera stopped.";resize();
+}
+button.onclick=async()=>{
+  if(stream){stop();send("setComponentValue",{dataType:"json",value:{stopped:true}});return}
+  button.disabled=true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:800}}});
+    video.srcObject=stream;video.hidden=false;await video.play();
+    button.textContent="Stop camera";status.textContent="Live camera active";resize();capture();
+  }catch(e){stop();status.textContent=e.message;resize()}finally{button.disabled=false}
+};
+window.addEventListener("message",event=>{
+  if(event.source!==parent || event.data.type!=="streamlit:render")return;
+  if(pending && event.data.args.ack===pending){pending=null;timer=setTimeout(capture,450)}
+  resize();
+});
+window.addEventListener("pagehide",stop);
+new ResizeObserver(resize).observe(video);
+send("componentReady",{apiVersion:1});resize();
+</script></html>

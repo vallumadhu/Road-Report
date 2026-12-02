@@ -31,7 +31,10 @@ export default function MapPage() {
     const [potholes, setPotholes] = useState([])
 
     useEffect(() => {
-        getreports().then(setPotholes).catch(() => setPotholes([]))
+        const refresh = () => getreports().then(setPotholes).catch(console.error)
+        refresh()
+        window.addEventListener('focus', refresh)
+        return () => window.removeEventListener('focus', refresh)
     }, [])
     return (
         <div style={{ width: '100vw', height: '100vh' }}>
