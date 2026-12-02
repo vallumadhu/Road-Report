@@ -22,14 +22,40 @@ APP_DIR = Path(__file__).resolve().parent
 API_URL = "https://road-report-1.onrender.com/api"
 MAP_URL = "https://getroadreport.netlify.app/"
 
-st.set_page_config(page_title="Road Report AI", page_icon="🛣️", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Road Report AI", page_icon="🛣️", layout="wide")
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
-html,body,[class*="css"]{font-family:'DM Sans',sans-serif;background:#fff;color:#102a43} h1,h2,h3{font-family:'Space Grotesk',sans-serif;color:#102a43}
-.hero{padding:2rem 2.3rem;border-radius:24px;background:linear-gradient(125deg,#0b2545,#1769e0 58%,#27b795);color:#fff;margin-bottom:1.4rem}.hero h1{color:#fff;font-size:3rem;margin:0}.hero p{color:#d9ecff;font-size:1.08rem;margin:.35rem 0 0}.eyebrow{color:#9ff0d4;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.kpi{background:#fff;border:1px solid #e6eef5;border-radius:16px;padding:1rem;box-shadow:0 8px 24px #102a4310}.kpi .label{color:#627d98;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}.kpi .value{color:#102a43;font:700 1.65rem 'Space Grotesk'}.status{background:#e9fbf3;color:#087f5b;border-radius:999px;padding:.35rem .7rem;font-weight:600;display:inline-block}section[data-testid="stSidebar"]{background:#f4f8fb}div.stButton>button{border-radius:12px;font-weight:600}
-div[data-testid="stFileUploader"]{background:#fff;border:1px solid #d9e2ec;border-radius:14px;padding:.35rem} div[data-testid="stAlert"]{border-radius:12px} .stCaption{color:#627d98}
-@media(max-width:700px){.hero{padding:1.25rem 1rem;border-radius:18px}.hero h1{font-size:2.1rem}.hero p{font-size:.95rem}section[data-testid="stSidebar"]{display:none}[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="column"]{min-width:100%!important;width:100%!important;flex:1 1 100%!important}}
+[data-testid="stMainBlockContainer"] {
+    max-width: 58rem;
+    padding-top: 3.6rem;
+    padding-bottom: 2rem;
+}
+.report-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: .65rem;
+    border-bottom: 1px solid #d9e2ec;
+}
+.report-header h1 {
+    font: 700 clamp(1.25rem, 3vw, 1.55rem)/1.2 system-ui, sans-serif;
+    letter-spacing: -.035em;
+    color: #102a43;
+    padding: 0;
+    margin: 0;
+}
+.report-header a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
+    font-size: .9rem;
+    color: #1255ac;
+}
+@media (max-width: 600px) {
+    [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -87,11 +113,15 @@ def publish(image, note, lat, lng):
     st.session_state.setdefault("receipts", {})[report["_id"]] = MAP_URL + "?" + query
 
 
-st.markdown('<div class="hero"><h1>Road Report AI</h1><p>Inspect a road and publish a geotagged pothole report.</p></div>', unsafe_allow_html=True)
+st.markdown(
+    f'<header class="report-header"><h1>Road Report AI</h1>'
+    f'<a href="{MAP_URL}" target="_blank" rel="noopener noreferrer">Open map ↗</a></header>',
+    unsafe_allow_html=True,
+)
 state = st.session_state
 state.setdefault("captures", [])
 state.setdefault("last_saved", float("-inf"))
-mode = st.radio("Inspection source", ["Live camera", "Upload photo"], horizontal=True)
+mode = st.radio("Inspection source", ["Live camera", "Upload photo"], horizontal=True, label_visibility="collapsed")
 selected = []
 if mode == "Live camera":
     event = camera(ack=state.get("frame_id"), key="road_camera")
@@ -119,7 +149,7 @@ if mode == "Live camera":
             overlay, scores = state.live_result
             st.image(overlay, caption=f"Latest scan · {len(scores)} potholes · {len(state.captures)} frames saved")
     elif state.captures:
-        st.subheader("Detected frames")
+        st.subheader("Select frames to publish")
         for index, path in enumerate(state.captures, start=1):
             st.image(path, width=240)
             if st.checkbox(f"Publish frame {index}", key=path):
@@ -144,9 +174,11 @@ else:
                 st.error("Choose a readable photo.")
 
 if selected:
+    st.subheader("Report details")
     location = (streamlit_geolocation() if streamlit_geolocation else None) or {}
-    lat = st.number_input("Latitude", -90.0, 90.0, value=location.get("latitude"), format="%.6f")
-    lng = st.number_input("Longitude", -180.0, 180.0, value=location.get("longitude"), format="%.6f")
+    latitude_column, longitude_column = st.columns(2)
+    lat = latitude_column.number_input("Latitude", -90.0, 90.0, value=location.get("latitude"), format="%.6f")
+    lng = longitude_column.number_input("Longitude", -180.0, 180.0, value=location.get("longitude"), format="%.6f")
     note = st.text_input("Description", "Pothole report")
     if st.button("Publish to map", type="primary", disabled=lat is None or lng is None):
         for item in selected:
