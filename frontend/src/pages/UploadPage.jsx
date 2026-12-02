@@ -1,6 +1,6 @@
 import '../styles/uploadpage.css';
 
-const API = 'https://road-report-y1tk.onrender.com/api';
+const API = 'https://road-report-1.onrender.com/api';
 
 function uploaddata(formData) {
     return fetch(`${API}/upload_pothole`, {

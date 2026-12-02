@@ -13,7 +13,8 @@ MODEL_PATH = ROOT / "models" / "yolov11n" / "weights" / "best.pt"
 (ROOT / "temp").mkdir(exist_ok=True)
 EVIDENCE_DIR = ROOT / "temp" / "evidence"
 EVIDENCE_DIR.mkdir(exist_ok=True)
-API_URL = os.getenv("ROAD_REPORT_API", "https://road-report-y1tk.onrender.com/api")
+API_URL = os.getenv("ROAD_REPORT_API", "https://road-report-1.onrender.com/api")
+MODEL_ERROR = None
 
 st.set_page_config(page_title="Road Report AI", page_icon="🛣️", layout="wide", initial_sidebar_state="expanded")
 st.markdown("""
@@ -27,15 +28,20 @@ html,body,[class*="css"]{font-family:'DM Sans',sans-serif} h1,h2,h3{font-family:
 
 @st.cache_resource
 def load_model():
+    global MODEL_ERROR
     try:
         from ultralytics import YOLO
+        if not MODEL_PATH.exists():
+            raise FileNotFoundError(f"YOLO weights not found at {MODEL_PATH}")
+        MODEL_ERROR = None
         return YOLO(str(MODEL_PATH))
-    except Exception:
+    except Exception as exc:
+        MODEL_ERROR = str(exc)
         return None
 
 class RoadVideoProcessor(VideoProcessorBase):
     def __init__(self):
-        self.model = load_model(); self.last_detections = []; self.saved_frames = []; self.last_saved = 0.0; self.lock = threading.Lock()
+        self.model = load_model(); self.last_detections = []; self.saved_frames = []; self.last_saved = 0.0; self.lock = threading.Lock(); self.last_error = None
     def recv(self, frame):
         image = frame.to_ndarray(format="bgr24")
         if self.model:
@@ -49,8 +55,8 @@ class RoadVideoProcessor(VideoProcessorBase):
                     with self.lock:
                         self.saved_frames.append(str(filename))
                     self.last_saved = time.time()
-            except Exception:
-                pass
+            except Exception as exc:
+                self.last_error = str(exc)
         return av.VideoFrame.from_ndarray(image, format="bgr24")
 
 def publish_report(image, description, lat, lng):
@@ -79,6 +85,12 @@ with live:
     with right:
         st.subheader("Detection results")
         detections=ctx.video_processor.last_detections if ctx and ctx.video_processor else []
+        model_error = MODEL_ERROR
+        processor_error = ctx.video_processor.last_error if ctx and ctx.video_processor else None
+        if model_error:
+            st.error(f"YOLO model is not available: {model_error}")
+        elif processor_error:
+            st.warning(f"YOLO frame processing error: {processor_error}")
         if detections: st.success(f"{len(detections)} road hazard(s) detected in the live feed")
         elif ctx and ctx.state.playing: st.info("Scanning the live camera feed…")
         else: st.info("Start the camera to begin live inspection.")

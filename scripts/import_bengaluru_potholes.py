@@ -18,7 +18,7 @@ import requests
 import yaml
 
 SOURCE_URL = "https://gist.githubusercontent.com/warlockdn/0b7ec8ca726075c58d8423ec17cf806a/raw/bmap.yaml"
-DEFAULT_API = os.getenv("ROAD_REPORT_API", "https://road-report-y1tk.onrender.com/api")
+DEFAULT_API = os.getenv("ROAD_REPORT_API", "https://road-report-1.onrender.com/api")
 
 
 def load_records():

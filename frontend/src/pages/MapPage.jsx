@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import {Link} from 'react-router-dom'
 import PotholeMap from '../components/PotholeMap.jsx'
 
-const API = 'https://road-report-y1tk.onrender.com/api'
+const API = 'https://road-report-1.onrender.com/api'
 
 const getreports = async () => {
     try {
