@@ -41,14 +41,17 @@ def load_model():
 
 class RoadVideoProcessor(VideoProcessorBase):
     def __init__(self):
-        self.model = load_model(); self.last_detections = []; self.saved_frames = []; self.last_saved = 0.0; self.lock = threading.Lock(); self.last_error = None
+        self.model = load_model(); self.last_detections = []; self.saved_frames = []; self.last_saved = 0.0; self.last_inference = 0.0; self.last_annotated = None; self.lock = threading.Lock(); self.last_error = None
     def recv(self, frame):
         image = frame.to_ndarray(format="bgr24")
-        if self.model:
+        now = time.time()
+        if self.model and now - self.last_inference >= 0.45:
             try:
-                result = self.model.predict(image, conf=0.25, imgsz=640, verbose=False)[0]
+                self.last_inference = now
+                result = self.model.predict(image, conf=0.20, imgsz=416, device="cpu", verbose=False)[0]
                 self.last_detections = [{"label":result.names.get(int(b.cls[0]),"road hazard"),"confidence":float(b.conf[0])} for b in result.boxes]
                 image = result.plot()
+                self.last_annotated = image.copy()
                 if self.last_detections and time.time() - self.last_saved >= 2.0:
                     filename = EVIDENCE_DIR / f"pothole_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.jpg"
                     Image.fromarray(image[:, :, ::-1]).save(filename, quality=90)
@@ -57,6 +60,8 @@ class RoadVideoProcessor(VideoProcessorBase):
                     self.last_saved = time.time()
             except Exception as exc:
                 self.last_error = str(exc)
+        elif self.last_annotated is not None:
+            image = self.last_annotated
         return av.VideoFrame.from_ndarray(image, format="bgr24")
 
 def publish_report(image, description, lat, lng):
