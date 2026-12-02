@@ -9,7 +9,7 @@ from streamlit_geolocation import streamlit_geolocation
 from streamlit_webrtc import WebRtcMode, VideoProcessorBase, webrtc_streamer
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_PATH = ROOT / "models" / "yolov11n" / "weights" / "best.pt"
+MODEL_PATH = Path(__file__).resolve().parent / "model" / "best.pt"
 (ROOT / "temp").mkdir(exist_ok=True)
 EVIDENCE_DIR = ROOT / "temp" / "evidence"
 EVIDENCE_DIR.mkdir(exist_ok=True)
@@ -34,8 +34,9 @@ def load_model():
         from ultralytics import YOLO
         if not MODEL_PATH.exists():
             raise FileNotFoundError(f"YOLO weights not found at {MODEL_PATH}")
+        model = YOLO(str(MODEL_PATH))
         MODEL_ERROR = None
-        return YOLO(str(MODEL_PATH))
+        return model
     except Exception as exc:
         MODEL_ERROR = str(exc)
         return None
