@@ -69,13 +69,35 @@ class RoadVideoProcessor(VideoProcessorBase):
 def publish_report(image, description, lat, lng):
     try:
         stream=io.BytesIO(); image.save(stream,format="JPEG",quality=90)
-        r=requests.post(f"{API_URL}/upload_pothole",data={"latitude":str(lat),"longitude":str(lng),"description":description},files={"image":("road-report.jpg",stream.getvalue(),"image/jpeg")},timeout=30); r.raise_for_status()
+        r=requests.post(f"{API_URL}/upload_pothole",data={"latitude":str(lat),"longitude":str(lng),"description":description},files={"image":("road-report.jpg",stream.getvalue(),"image/jpeg")},timeout=120); r.raise_for_status()
         return True,"Report published to the live map."
     except Exception as exc: return False,f"Could not publish report: {exc}"
+
+@st.cache_data(ttl=30, show_spinner=False)
+def check_backend():
+    try:
+        response = requests.get(f"{API_URL}/health", timeout=20)
+        response.raise_for_status()
+        return True
+    except Exception as exc:
+        return False
+
+def analyze_image(image):
+    model = load_model()
+    if model is None:
+        return None, []
+    try:
+        result = model.predict(image, conf=0.20, imgsz=640, device="cpu", verbose=False)[0]
+        detections = [{"label": result.names.get(int(b.cls[0]), "road hazard"), "confidence": float(b.conf[0])} for b in result.boxes]
+        return result.plot(), detections
+    except Exception as exc:
+        return None, [{"label": f"inference error: {exc}", "confidence": 0}]
 
 st.markdown('<div class="hero"><div class="eyebrow">Live road intelligence</div><h1>Road Report AI</h1><p>Point your camera at the road and turn visible hazards into actionable reports.</p></div>',unsafe_allow_html=True)
 with st.sidebar:
     st.markdown("### Control room"); st.markdown('<span class="status">● Detection system online</span>',unsafe_allow_html=True); st.divider(); st.caption("AI-assisted road safety reporting")
+    if check_backend(): st.success("Backend connected")
+    else: st.warning("Backend is waking up or unavailable")
 
 live,about=st.tabs(["Live inspection","How it works"])
 with live:
@@ -137,7 +159,16 @@ with live:
                 else: st.warning("Select at least one evidence frame.")
         uploaded=st.file_uploader("Upload a captured road image",type=["jpg","jpeg","png","webp"])
         if uploaded:
-            image=Image.open(uploaded).convert("RGB"); st.image(image,use_container_width=True); lat=st.number_input("Latitude",value=12.9716,format="%.6f"); lng=st.number_input("Longitude",value=77.5946,format="%.6f"); description=st.text_area("Report note",value="AI-assisted pothole detection",height=70)
+            image=Image.open(uploaded).convert("RGB")
+            annotated, upload_detections = analyze_image(image)
+            if annotated is not None:
+                st.image(annotated, caption="YOLO inspection overlay", use_container_width=True)
+                if upload_detections:
+                    for item in upload_detections: st.success(f"{item['label'].title()} detected · {item['confidence']:.0%} confidence")
+                else: st.info("No pothole detected in this image.")
+            elif MODEL_ERROR:
+                st.error(f"YOLO model could not load: {MODEL_ERROR}")
+            lat=st.number_input("Latitude",value=12.9716,format="%.6f",key="upload_lat"); lng=st.number_input("Longitude",value=77.5946,format="%.6f",key="upload_lng"); description=st.text_area("Report note",value="AI-assisted pothole detection",height=70,key="upload_note")
             if st.button("Publish report",type="primary",use_container_width=True):
                 ok,msg=publish_report(image,description,lat,lng); (st.success if ok else st.error)(msg)
 with about:
