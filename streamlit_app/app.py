@@ -20,8 +20,9 @@ st.set_page_config(page_title="Road Report AI", page_icon="🛣️", layout="wid
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
-html,body,[class*="css"]{font-family:'DM Sans',sans-serif} h1,h2,h3{font-family:'Space Grotesk',sans-serif;color:#102a43}
+html,body,[class*="css"]{font-family:'DM Sans',sans-serif;background:#fff;color:#102a43} h1,h2,h3{font-family:'Space Grotesk',sans-serif;color:#102a43}
 .hero{padding:2rem 2.3rem;border-radius:24px;background:linear-gradient(125deg,#0b2545,#1769e0 58%,#27b795);color:#fff;margin-bottom:1.4rem}.hero h1{color:#fff;font-size:3rem;margin:0}.hero p{color:#d9ecff;font-size:1.08rem;margin:.35rem 0 0}.eyebrow{color:#9ff0d4;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.kpi{background:#fff;border:1px solid #e6eef5;border-radius:16px;padding:1rem;box-shadow:0 8px 24px #102a4310}.kpi .label{color:#627d98;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}.kpi .value{color:#102a43;font:700 1.65rem 'Space Grotesk'}.status{background:#e9fbf3;color:#087f5b;border-radius:999px;padding:.35rem .7rem;font-weight:600;display:inline-block}section[data-testid="stSidebar"]{background:#f4f8fb}div.stButton>button{border-radius:12px;font-weight:600}
+div[data-testid="stFileUploader"]{background:#fff;border:1px solid #d9e2ec;border-radius:14px;padding:.35rem} div[data-testid="stAlert"]{border-radius:12px} .stCaption{color:#627d98}
 @media(max-width:700px){.hero{padding:1.25rem 1rem;border-radius:18px}.hero h1{font-size:2.1rem}.hero p{font-size:.95rem}section[data-testid="stSidebar"]{display:none}[data-testid="stHorizontalBlock"]{flex-wrap:wrap}[data-testid="stHorizontalBlock"]>[data-testid="column"]{min-width:100%!important;width:100%!important;flex:1 1 100%!important}}
 </style>
 """, unsafe_allow_html=True)
