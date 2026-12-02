@@ -5,7 +5,10 @@ from pathlib import Path
 import av, requests, streamlit as st
 from PIL import Image
 from streamlit_autorefresh import st_autorefresh
-from streamlit_geolocation import streamlit_geolocation
+try:
+    from streamlit_geolocation import streamlit_geolocation
+except Exception:
+    streamlit_geolocation = None
 from streamlit_webrtc import WebRtcMode, VideoProcessorBase, webrtc_streamer
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,7 +16,7 @@ MODEL_PATH = Path(__file__).resolve().parent / "model" / "best.pt"
 (ROOT / "temp").mkdir(exist_ok=True)
 EVIDENCE_DIR = ROOT / "temp" / "evidence"
 EVIDENCE_DIR.mkdir(exist_ok=True)
-API_URL = os.getenv("ROAD_REPORT_API", "https://road-report-1.onrender.com/api")
+API_URL = "https://road-report-1.onrender.com/api"
 MODEL_ERROR = None
 
 st.set_page_config(page_title="Road Report AI", page_icon="🛣️", layout="wide", initial_sidebar_state="expanded")
@@ -103,7 +106,7 @@ live,about=st.tabs(["Live inspection","How it works"])
 with live:
     if "evidence_frames" not in st.session_state:
         st.session_state.evidence_frames = []
-    location = streamlit_geolocation()
+    location = streamlit_geolocation() if streamlit_geolocation else None
     left,right=st.columns([1.05,.95],gap="large")
     with left:
         st.subheader("Live camera feed"); st.caption("Allow camera access, then point your phone at the road.")
